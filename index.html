@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>GPS Geo-Tag Photo — Offline Field Camera</title>
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --header-bg: #0f172a;
+      --header-text: #f8fafc;
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: #ecfdf5;
+      --secondary: #1e40af;
+      --secondary-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .container {
+        grid-template-columns: 420px 1fr;
+        align-items: start;
+        padding: 20px;
+        gap: 20px;
+      }
+      .preview-column {
+        position: sticky;
+        top: 76px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-alt);
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Capture buttons */
+    .capture-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary-soft);
+      color: var(--secondary);
+      border-color: #bfdbfe;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      color: #b45309;
+      border-color: #fcd34d;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #fef3c7;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border-color: #fecaca;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    /* GPS Status Bar */
+    .gps-box {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gps-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gps-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .gps-idle {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .gps-loading {
+      background: var(--amber-soft);
+      color: #b45309;
+    }
+
+    .gps-ok {
+      background: var(--primary-soft);
+      color: #047857;
+    }
+
+    .gps-err {
+      background: var(--danger-soft);
+      color: #b91c1c;
+    }
+
+    .coords-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .gps-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .label-hint {
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: var(--text-soft);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="datetime-local"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* Quick chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .chip.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Stamp Style Controls */
+    .style-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .checks-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding-top: 2px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Preview Canvas */
+    .preview-stage {
+      background: #0f172a;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+      position: relative;
+      border: 1px solid #334155;
+    }
+
+    #photoCanvas {
+      max-width: 100%;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+
+    .preview-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .preview-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .resolution-pill {
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      color: var(--text-soft);
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* History strip */
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #1e293b;
+      display: block;
+    }
+
+    .history-meta {
+      padding: 7px 9px;
+      font-size: 0.72rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .history-village {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-sub {
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-btns {
+      display: flex;
+      gap: 4px;
+      padding: 0 9px 8px;
+    }
+
+    .history-btns .btn {
+      flex: 1;
+      min-height: 28px;
+      padding: 4px 6px;
+      font-size: 0.7rem;
+    }
+
+    .empty-history {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      text-align: center;
+      padding: 14px 8px;
+    }
+
+    /* Collapsible section */
+    details.style-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      padding: 10px 12px;
+    }
+
+    details.style-details summary {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.style-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .details-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-body ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      background: #991b1b;
+    }
+
+    .toast.success {
+      background: #065f46;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title">GPS Geo-Tag Camera</div>
+          <div class="brand-sub">Field Inspection &amp; Photo Stamp Tool</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="offline-pill" title="Works without internet — no external resources">
+          <span class="status-dot"></span>
+          OFFLINE READY
+        </span>
+        <button type="button" class="icon-btn" id="helpBtn" title="Offline Use Guide" aria-label="Offline Use Guide">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Controls & Form -->
+    <section class="card" aria-label="Photo and Tag Details">
+      <div class="card-header">
+        <h2 class="card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          1. Photo &amp; Details
+        </h2>
+        <button type="button" class="btn btn-outline btn-sm" id="sampleBtn">Sample Preview</button>
+      </div>
+
+      <div class="card-body">
+        <!-- Photo Capture Buttons -->
+        <div class="capture-grid">
+          <input type="file" id="cameraInput" class="hidden-input" accept="image/*" capture="environment">
+          <input type="file" id="galleryInput" class="hidden-input" accept="image/*">
+
+          <button type="button" class="btn btn-primary" id="takePhotoBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            Camera से लें
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="pickGalleryBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            Gallery से चुनें
+          </button>
+        </div>
+
+        <!-- GPS Box -->
+        <div class="gps-box">
+          <div class="gps-top">
+            <span class="gps-badge gps-idle" id="gpsStatus">GPS Ready</span>
+            <button type="button" class="btn btn-amber btn-sm" id="fetchGpsBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="7"/>
+                <line x1="12" y1="2" x2="12" y2="5"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+                <line x1="2" y1="12" x2="5" y2="12"/>
+                <line x1="19" y1="12" x2="22" y2="12"/>
+              </svg>
+              Live GPS लें
+            </button>
+          </div>
+
+          <div class="coords-grid">
+            <div class="field">
+              <label for="latInput">Latitude</label>
+              <input type="text" id="latInput" inputmode="decimal" placeholder="26.161234">
+            </div>
+            <div class="field">
+              <label for="lngInput">Longitude</label>
+              <input type="text" id="lngInput" inputmode="decimal" placeholder="80.171234">
+            </div>
+          </div>
+
+          <div class="gps-meta-row">
+            <span id="accuracyDisplay">Accuracy: —</span>
+            <span id="dmsDisplay">DMS: —</span>
+          </div>
+        </div>
+
+        <!-- Name -->
+        <div class="field">
+          <label for="nameInput">
+            <span>नाम / अधिकारी (Name)</span>
+            <span class="label-hint">Auto-saved</span>
+          </label>
+          <input type="text" id="nameInput" value="Vimal Kumar (Lekhpal)" placeholder="नाम या पद लिखें">
+        </div>
+
+        <!-- Village & District -->
+        <div class="field-row">
+          <div class="field">
+            <label for="villageInput">ग्राम (Village)</label>
+            <input type="text" id="villageInput" placeholder="ग्राम का नाम लिखें">
+          </div>
+          <div class="field">
+            <label for="districtInput">जनपद (District)</label>
+            <input type="text" id="districtInput" value="Kanpur Nagar" placeholder="District">
+          </div>
+        </div>
+
+        <!-- Tehsil & Date -->
+        <div class="field-row">
+          <div class="field">
+            <label for="tehsilInput">तहसील (Tehsil)</label>
+            <input type="text" id="tehsilInput" value="Ghatampur" placeholder="Tehsil (optional)">
+          </div>
+          <div class="field">
+            <label for="dateInput">
+              <span>दिनांक व समय</span>
+              <button type="button" id="nowBtn" style="border:none;background:none;color:#059669;font-size:0.72rem;font-weight:700;cursor:pointer;">Now</button>
+            </label>
+            <input type="datetime-local" id="dateInput">
+          </div>
+        </div>
+
+        <!-- Purpose Note -->
+        <div class="field">
+          <label for="noteInput">
+            <span>उद्देश्य / संक्षिप्त टिप्पणी (Purpose Note)</span>
+            <span class="label-hint" id="noteCount">0 / 160</span>
+          </label>
+          <textarea id="noteInput" maxlength="160" placeholder="फोटो किस उद्देश्य के लिए ली गई है, जैसे: चकमार्ग पैमाइश / स्थलीय निरीक्षण..."></textarea>
+          <div class="chips" id="purposeChips" aria-label="Quick purpose presets">
+            <button type="button" class="chip" data-note="स्थलीय निरीक्षण">स्थलीय निरीक्षण</button>
+            <button type="button" class="chip" data-note="पैमाइश / सीमांकन">पैमाइश / सीमांकन</button>
+            <button type="button" class="chip" data-note="अतिक्रमण जाँच">अतिक्रमण जाँच</button>
+            <button type="button" class="chip" data-note="विरासत / खतौनी जाँच">विरासत / खतौनी जाँच</button>
+            <button type="button" class="chip" data-note="आपदा / फसल क्षति सर्वे">आपदा / फसल क्षति</button>
+            <button type="button" class="chip" data-note="समाधान दिवस निस्तारण">समाधान दिवस निस्तारण</button>
+          </div>
+        </div>
+
+        <!-- Stamp Customization -->
+        <details class="style-details">
+          <summary>
+            <span>Stamp Design &amp; Options</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </summary>
+          <div class="details-body">
+            <div class="style-grid">
+              <div class="field">
+                <label for="themeSelect">Theme</label>
+                <select id="themeSelect">
+                  <option value="dark">Dark Glass (Classic)</option>
+                  <option value="solid">Solid Black</option>
+                  <option value="light">Clean White</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="posSelect">Position</label>
+                <select id="posSelect">
+                  <option value="bottom">Bottom Banner</option>
+                  <option value="top">Top Banner</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="scaleRange">
+                <span>Text Size</span>
+                <span class="label-hint" id="scaleVal">100%</span>
+              </label>
+              <input type="range" id="scaleRange" min="75" max="135" step="5" value="100">
+            </div>
+
+            <div class="checks-row">
+              <label class="check-label"><input type="checkbox" id="showTehsil" checked> Tehsil</label>
+              <label class="check-label"><input type="checkbox" id="showAccuracy" checked> Accuracy</label>
+              <label class="check-label"><input type="checkbox" id="showDms"> DMS</label>
+              <label class="check-label"><input type="checkbox" id="showCompass" checked> Compass Icon</label>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Preview & Session History -->
+    <div class="preview-column" style="display:flex;flex-direction:column;gap:16px;">
+      <section class="card" aria-label="Stamped Photo Preview">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+            2. Live Geo-Tag Preview
+          </h2>
+          <span class="resolution-pill" id="resPill">Preview</span>
+        </div>
+
+        <div class="card-body">
+          <div class="preview-stage">
+            <canvas id="photoCanvas" width="1280" height="960"></canvas>
+          </div>
+
+          <div class="preview-actions">
+            <button type="button" class="btn btn-primary" id="downloadBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download JPG
+            </button>
+
+            <button type="button" class="btn btn-outline" id="copyTextBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy Tag Text
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Session Saved Log -->
+      <section class="card" aria-label="Tagged Photos Log">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            Session Log (<span id="historyCount">0</span>)
+          </h2>
+          <button type="button" class="btn btn-danger-ghost" id="clearHistoryBtn">Clear</button>
+        </div>
+        <div class="card-body">
+          <div id="historyContainer">
+            <p class="empty-history">Download करने के बाद आपकी geo-tagged photos का रिकॉर्ड यहाँ दिखेगा।</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Offline Help Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="helpTitle" style="font-size:0.98rem;font-weight:700;">बिना इंटरनेट (Offline) कैसे इस्तेमाल करें?</h3>
+        <button type="button" class="icon-btn" id="closeHelpBtn" style="background:#f1f5f9;color:#0f172a;border-color:#e2e8f0;" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>यह सिंगल HTML फ़ाइल पूरी तरह से ऑफ़लाइन है — इसमें कोई भी बाहरी इंटरनेट लिंक या फ़ॉन्ट नहीं है।</p>
+        <ol>
+          <li>इस फ़ाइल को अपने Samsung / Android फ़ोन में <strong>Download / Save</strong> कर लें।</li>
+          <li>फ़ोन की <strong>Location (GPS)</strong> चालू रखें (सैटेलाइट GPS बिना मोबाइल डेटा के भी काम करता है)।</li>
+          <li><strong>Files / My Files</strong> से इस `.html` फ़ाइल को <strong>Chrome</strong> या <strong>Samsung Internet</strong> में खोलें और Bookmark कर लें।</li>
+          <li>फोटो लें → <strong>Live GPS लें</strong> दबाएँ → Village और Note भरें → <strong>Download JPG</strong> से सेव करें।</li>
+        </ol>
+        <p style="font-size:0.78rem;color:#64748b;">नोट: आपका Name, District और Tehsil आपके फ़ोन में ही सुरक्षित रहता है ताकि हर बार टाइप न करना पड़े।</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'gps_geotag_field_prefs_v1';
+      var HISTORY_KEY = 'gps_geotag_session_log_v1';
+      var MAX_CANVAS_SIDE = 2048;
+
+      // State
+      var state = {
+        image: null,
+        isSample: true,
+        lat: '',
+        lng: '',
+        accuracy: null,
+        history: []
+      };
+
+      // DOM elements
+      var el = {
+        canvas: document.getElementById('photoCanvas'),
+        cameraInput: document.getElementById('cameraInput'),
+        galleryInput: document.getElementById('galleryInput'),
+        takePhotoBtn: document.getElementById('takePhotoBtn'),
+        pickGalleryBtn: document.getElementById('pickGalleryBtn'),
+        sampleBtn: document.getElementById('sampleBtn'),
+        fetchGpsBtn: document.getElementById('fetchGpsBtn'),
+        gpsStatus: document.getElementById('gpsStatus'),
+        latInput: document.getElementById('latInput'),
+        lngInput: document.getElementById('lngInput'),
+        accuracyDisplay: document.getElementById('accuracyDisplay'),
+        dmsDisplay: document.getElementById('dmsDisplay'),
+        nameInput: document.getElementById('nameInput'),
+        villageInput: document.getElementById('villageInput'),
+        districtInput: document.getElementById('districtInput'),
+        tehsilInput: document.getElementById('tehsilInput'),
+        dateInput: document.getElementById('dateInput'),
+        nowBtn: document.getElementById('nowBtn'),
+        noteInput: document.getElementById('noteInput'),
+        noteCount: document.getElementById('noteCount'),
+        purposeChips: document.getElementById('purposeChips'),
+        themeSelect: document.getElementById('themeSelect'),
+        posSelect: document.getElementById('posSelect'),
+        scaleRange: document.getElementById('scaleRange'),
+        scaleVal: document.getElementById('scaleVal'),
+        showTehsil: document.getElementById('showTehsil'),
+        showAccuracy: document.getElementById('showAccuracy'),
+        showDms: document.getElementById('showDms'),
+        showCompass: document.getElementById('showCompass'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        copyTextBtn: document.getElementById('copyTextBtn'),
+        resPill: document.getElementById('resPill'),
+        historyContainer: document.getElementById('historyContainer'),
+        historyCount: document.getElementById('historyCount'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        helpBtn: document.getElementById('helpBtn'),
+        closeHelpBtn: document.getElementById('closeHelpBtn'),
+        helpModal: document.getElementById('helpModal'),
+        toast: document.getElementById('toast')
+      };
+
+      var ctx = el.canvas.getContext('2d');
+      var toastTimer = null;
+
+      function showToast(msg, type) {
+        el.toast.textContent = msg;
+        el.toast.className = 'toast show' + (type ? ' ' + type : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.className = 'toast';
+        }, 2800);
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function setNowDateTime() {
+        var now = new Date();
+        var val = now.getFullYear() + '-' +
+          pad2(now.getMonth() + 1) + '-' +
+          pad2(now.getDate()) + 'T' +
+          pad2(now.getHours()) + ':' +
+          pad2(now.getMinutes());
+        el.dateInput.value = val;
+      }
+
+      function formatDisplayDate(inputVal) {
+        var d = inputVal ? new Date(inputVal) : new Date();
+        if (isNaN(d.getTime())) d = new Date();
+        var day = pad2(d.getDate());
+        var mon = pad2(d.getMonth() + 1);
+        var yr = d.getFullYear();
+        var hrs = d.getHours();
+        var mins = pad2(d.getMinutes());
+        var ampm = hrs >= 12 ? 'PM' : 'AM';
+        hrs = hrs % 12;
+        if (hrs === 0) hrs = 12;
+        return day + '/' + mon + '/' + yr + ' ' + pad2(hrs) + ':' + mins + ' ' + ampm;
+      }
+
+      function toDMS(coord, isLat) {
+        var num = parseFloat(coord);
+        if (isNaN(num)) return '';
+        var abs = Math.abs(num);
+        var deg = Math.floor(abs);
+        var minFloat = (abs - deg) * 60;
+        var min = Math.floor(minFloat);
+        var sec = ((minFloat - min) * 60).toFixed(1);
+        var dir = isLat ? (num >= 0 ? 'N' : 'S') : (num >= 0 ? 'E' : 'W');
+        return deg + '°' + pad2(min) + "'" + sec + '"' + dir;
+      }
+
+      function formatCoordsSummary() {
+        var latNum = parseFloat(state.lat);
+        var lngNum = parseFloat(state.lng);
+        if (isNaN(latNum) || isNaN(lngNum)) return 'GPS Not Set';
+        var latDir = latNum >= 0 ? 'N' : 'S';
+        var lngDir = lngNum >= 0 ? 'E' : 'W';
+        return Math.abs(latNum).toFixed(6) + '° ' + latDir + ', ' + Math.abs(lngNum).toFixed(6) + '° ' + lngDir;
+      }
+
+      function updateGpsDisplays() {
+        var latNum = parseFloat(state.lat);
+        var lngNum = parseFloat(state.lng);
+        if (!isNaN(latNum) && !isNaN(lngNum)) {
+          el.dmsDisplay.textContent = 'DMS: ' + toDMS(latNum, true) + ' ' + toDMS(lngNum, false);
+        } else {
+          el.dmsDisplay.textContent = 'DMS: —';
+        }
+        el.accuracyDisplay.textContent = state.accuracy !== null ? 'Accuracy: ±' + Math.round(state.accuracy) + 'm' : 'Accuracy: —';
+      }
+
+      function setGpsBadge(text, cls) {
+        el.gpsStatus.textContent = text;
+        el.gpsStatus.className = 'gps-badge ' + cls;
+      }
+
+      // Persistence (wrapped in try/catch for sandbox safety)
+      function savePrefs() {
+        try {
+          var data = {
+            name: el.nameInput.value,
+            district: el.districtInput.value,
+            tehsil: el.tehsilInput.value,
+            theme: el.themeSelect.value,
+            pos: el.posSelect.value,
+            scale: el.scaleRange.value,
+            showTehsil: el.showTehsil.checked,
+            showAccuracy: el.showAccuracy.checked,
+            showDms: el.showDms.checked,
+            showCompass: el.showCompass.checked
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function loadPrefs() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (typeof data.name === 'string' && data.name.trim()) el.nameInput.value = data.name;
+          if (typeof data.district === 'string' && data.district.trim()) el.districtInput.value = data.district;
+          if (typeof data.tehsil === 'string') el.tehsilInput.value = data.tehsil;
+          if (data.theme) el.themeSelect.value = data.theme;
+          if (data.pos) el.posSelect.value = data.pos;
+          if (data.scale) {
+            el.scaleRange.value = data.scale;
+            el.scaleVal.textContent = data.scale + '%';
+          }
+          if (typeof data.showTehsil === 'boolean') el.showTehsil.checked = data.showTehsil;
+          if (typeof data.showAccuracy === 'boolean') el.showAccuracy.checked = data.showAccuracy;
+          if (typeof data.showDms === 'boolean') el.showDms.checked = data.showDms;
+          if (typeof data.showCompass === 'boolean') el.showCompass.checked = data.showCompass;
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history.slice(0, 12)));
+        } catch (e) {
+          // quota exceeded or disabled
+        }
+      }
+
+      function loadHistory() {
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.history = parsed;
+        } catch (e) {
+          state.history = [];
+        }
+      }
+
+      // Draw a clean sample field landscape directly on canvas (no external images)
+      function drawSampleScene(c, w, h) {
+        var sky = c.createLinearGradient(0, 0, 0, h * 0.6);
+        sky.addColorStop(0, '#1e3a5f');
+        sky.addColorStop(0.55, '#4b86b4');
+        sky.addColorStop(1, '#dcebf7');
+        c.fillStyle = sky;
+        c.fillRect(0, 0, w, h);
+
+        // Soft sun glow
+        var sun = c.createRadialGradient(w * 0.78, h * 0.24, 10, w * 0.78, h * 0.24, w * 0.24);
+        sun.addColorStop(0, 'rgba(255, 248, 214, 0.95)');
+        sun.addColorStop(0.3, 'rgba(255, 232, 163, 0.35)');
+        sun.addColorStop(1, 'rgba(255, 232, 163, 0)');
+        c.fillStyle = sun;
+        c.fillRect(0, 0, w, h);
+
+        // Distant horizon trees/ridge
+        c.fillStyle = '#335c4e';
+        c.beginPath();
+        c.moveTo(0, h * 0.56);
+        for (var x = 0; x <= w; x += w / 24) {
+          var wave = Math.sin(x * 0.012) * 14 + Math.cos(x * 0.031) * 8;
+          c.lineTo(x, h * 0.54 + wave);
+        }
+        c.lineTo(w, h);
+        c.lineTo(0, h);
+        c.closePath();
+        c.fill();
+
+        // Agricultural fields
+        var ground = c.createLinearGradient(0, h * 0.54, 0, h);
+        ground.addColorStop(0, '#4d7c3f');
+        ground.addColorStop(0.5, '#3b6630');
+        ground.addColorStop(1, '#264420');
+        c.fillStyle = ground;
+        c.fillRect(0, h * 0.56, w, h * 0.44);
+
+        // Perspective field track / boundary
+        c.strokeStyle = 'rgba(220, 210, 175, 0.55)';
+        c.lineWidth = Math.max(2, w * 0.005);
+        c.beginPath();
+        c.moveTo(w * 0.42, h * 0.56);
+        c.lineTo(w * 0.08, h);
+        c.moveTo(w * 0.54, h * 0.56);
+        c.lineTo(w * 0.88, h);
+        c.stroke();
+
+        // Subtle dirt road fill
+        c.fillStyle = 'rgba(182, 155, 114, 0.52)';
+        c.beginPath();
+        c.moveTo(w * 0.42, h * 0.56);
+        c.lineTo(w * 0.54, h * 0.56);
+        c.lineTo(w * 0.88, h);
+        c.lineTo(w * 0.08, h);
+        c.closePath();
+        c.fill();
+
+        // Center watermark label
+        c.save();
+        c.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        c.font = '700 ' + Math.round(w * 0.026) + 'px system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.fillText('SAMPLE FIELD PREVIEW', w / 2, h * 0.36);
+        c.font = '500 ' + Math.round(w * 0.017) + 'px system-ui, sans-serif';
+        c.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        c.fillText('Camera या Gallery से अपनी असली फोटो चुनें', w / 2, h * 0.405);
+        c.restore();
+      }
+
+      // Word wrap helper (handles Hindi + English cleanly)
+      function wrapText(c, text, maxWidth) {
+        var words = String(text || '').trim().split(/\s+/);
+        if (!words.length || !words[0]) return [];
+        var lines = [];
+        var current = words[0];
+        for (var i = 1; i < words.length; i++) {
+          var test = current + ' ' + words[i];
+          if (c.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            lines.push(current);
+            current = words[i];
+          }
+        }
+        lines.push(current);
+        return lines;
+      }
+
+      function drawRoundedRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      function drawCompassIcon(c, cx, cy, radius, strokeColor, accentColor) {
+        c.save();
+        c.strokeStyle = strokeColor;
+        c.lineWidth = Math.max(1.5, radius * 0.1);
+        c.beginPath();
+        c.arc(cx, cy, radius, 0, Math.PI * 2);
+        c.stroke();
+
+        // Crosshairs
+        c.lineWidth = Math.max(1, radius * 0.06);
+        c.beginPath();
+        c.moveTo(cx, cy - radius * 1.18);
+        c.lineTo(cx, cy - radius * 0.72);
+        c.moveTo(cx, cy + radius * 0.72);
+        c.lineTo(cx, cy + radius * 1.18);
+        c.moveTo(cx - radius * 1.18, cy);
+        c.lineTo(cx - radius * 0.72, cy);
+        c.moveTo(cx + radius * 0.72, cy);
+        c.lineTo(cx + radius * 1.18, cy);
+        c.stroke();
+
+        // Needle north
+        c.fillStyle = accentColor;
+        c.beginPath();
+        c.moveTo(cx, cy - radius * 0.62);
+        c.lineTo(cx - radius * 0.24, cy);
+        c.lineTo(cx + radius * 0.24, cy);
+        c.closePath();
+        c.fill();
+
+        // Needle south
+        c.fillStyle = strokeColor;
+        c.beginPath();
+        c.moveTo(cx, cy + radius * 0.62);
+        c.lineTo(cx - radius * 0.22, cy);
+        c.lineTo(cx + radius * 0.22, cy);
+        c.closePath();
+        c.fill();
+
+        // Center dot
+        c.fillStyle = accentColor;
+        c.beginPath();
+        c.arc(cx, cy, radius * 0.11, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // Main Canvas Render
+      function renderCanvas() {
+        var w = 1280;
+        var h = 960;
+
+        if (state.image && !state.isSample) {
+          var iw = state.image.naturalWidth || state.image.width;
+          var ih = state.image.naturalHeight || state.image.height;
+          if (iw > MAX_CANVAS_SIDE || ih > MAX_CANVAS_SIDE) {
+            var ratio = Math.min(MAX_CANVAS_SIDE / iw, MAX_CANVAS_SIDE / ih);
+            w = Math.round(iw * ratio);
+            h = Math.round(ih * ratio);
+          } else {
+            w = iw;
+            h = ih;
+          }
+        }
+
+        if (el.canvas.width !== w || el.canvas.height !== h) {
+          el.canvas.width = w;
+          el.canvas.height = h;
+        }
+
+        el.resPill.textContent = (state.isSample ? 'Sample ' : '') + w + '×' + h;
+
+        // 1. Background Photo
+        if (state.image && !state.isSample) {
+          ctx.drawImage(state.image, 0, 0, w, h);
+        } else {
+          drawSampleScene(ctx, w, h);
+        }
+
+        // 2. Gather Stamp Values
+        var theme = el.themeSelect.value;
+        var pos = el.posSelect.value;
+        var scaleFactor = (parseInt(el.scaleRange.value, 10) || 100) / 100;
+
+        var village = el.villageInput.value.trim() || '—';
+        var district = el.districtInput.value.trim() || '—';
+        var tehsil = el.tehsilInput.value.trim();
+        var name = el.nameInput.value.trim() || '—';
+        var note = el.noteInput.value.trim();
+        var dateStr = formatDisplayDate(el.dateInput.value);
+        var coordsText = formatCoordsSummary();
+        if (el.showDms.checked && !isNaN(parseFloat(state.lat)) && !isNaN(parseFloat(state.lng))) {
+          coordsText += ' (' + toDMS(state.lat, true) + ', ' + toDMS(state.lng, false) + ')';
+        }
+        if (el.showAccuracy.checked && state.accuracy !== null) {
+          coordsText += '  ±' + Math.round(state.accuracy) + 'm';
+        }
+
+        var locationLine = village;
+        if (el.showTehsil.checked && tehsil) {
+          locationLine += ', ' + tehsil;
+        }
+
+        // 3. Colors by Theme
+        var bgFill = 'rgba(15, 23, 42, 0.80)';
+        var borderStroke = 'rgba(255, 255, 255, 0.16)';
+        var primaryText = '#f8fafc';
+        var labelText = '#94a3b8';
+        var accentColor = '#34d399';
+        var badgeBg = 'rgba(16, 185, 129, 0.22)';
+        var badgeText = '#6ee7b7';
+
+        if (theme === 'solid') {
+          bgFill = '#0b1120';
+          borderStroke = 'rgba(255, 255, 255, 0.24)';
+        } else if (theme === 'light') {
+          bgFill = 'rgba(255, 255, 255, 0.90)';
+          borderStroke = 'rgba(15, 23, 42, 0.18)';
+          primaryText = '#0f172a';
+          labelText = '#475569';
+          accentColor = '#059669';
+          badgeBg = 'rgba(5, 150, 105, 0.14)';
+          badgeText = '#047857';
+        }
+
+        // 4. Typography metrics scaled to image width
+        var base = Math.max(14, Math.min(w, h * 1.25) * 0.025) * scaleFactor;
+        var margin = Math.round(w * 0.022);
+        var padX = Math.round(base * 1.0);
+        var padY = Math.round(base * 0.72);
+        var lineH = Math.round(base * 1.42);
+        var boxW = w - margin * 2;
+        var compassSpace = el.showCompass.checked ? Math.round(base * 3.5) : 0;
+        var textMaxW = Math.max(160, boxW - padX * 2 - compassSpace);
+
+        var fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif';
+        var monoFamily = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+        // Prepare wrapped lines
+        ctx.font = '600 ' + Math.round(base * 0.92) + 'px ' + fontFamily;
+        var noteLines = note ? wrapText(ctx, 'Note: ' + note, textMaxW) : [];
+
+        // Row definitions
+        var headerH = Math.round(base * 1.55);
+        var bodyRows = 3; // Location, District/Name, GPS
+        var extraNoteH = noteLines.length > 0 ? Math.round(noteLines.length * lineH * 0.95 + base * 0.35) : 0;
+        var boxH = padY * 2 + headerH + bodyRows * lineH + extraNoteH;
+
+        var boxX = margin;
+        var boxY = pos === 'top' ? margin : h - boxH - margin;
+
+        // Draw banner container
+        ctx.save();
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, Math.round(base * 0.55));
+        ctx.fillStyle = bgFill;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.2, base * 0.07);
+        ctx.strokeStyle = borderStroke;
+        ctx.stroke();
+
+        // Accent left strip
+        drawRoundedRect(ctx, boxX, boxY, Math.max(5, Math.round(base * 0.28)), boxH, Math.round(base * 0.14));
+        ctx.fillStyle = accentColor;
+        ctx.fill();
+
+        // Compass on right side
+        if (el.showCompass.checked) {
+          var cr = Math.round(base * 1.25);
+          var ccx = boxX + boxW - padX - cr;
+          var ccy = boxY + headerH + (boxH - headerH) * 0.5 - padY * 0.15;
+          drawCompassIcon(ctx, ccx, ccy, cr, primaryText, '#f59e0b');
+        }
+
+        var tx = boxX + padX + Math.round(base * 0.2);
+        var ty = boxY + padY;
+
+        // Header Row: Badge + DateTime
+        var badgeFont = '700 ' + Math.round(base * 0.68) + 'px ' + fontFamily;
+        ctx.font = badgeFont;
+        var badgeLabel = 'GPS GEO-TAG';
+        var bw = ctx.measureText(badgeLabel).width + Math.round(base * 0.9);
+        var bh = Math.round(base * 1.15);
+        drawRoundedRect(ctx, tx, ty, bw, bh, Math.round(bh * 0.45));
+        ctx.fillStyle = badgeBg;
+        ctx.fill();
+
+        ctx.fillStyle = badgeText;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(badgeLabel, tx + Math.round(base * 0.45), ty + bh / 2 + 1);
+
+        // DateTime beside/right of header
+        ctx.font = '600 ' + Math.round(base * 0.78) + 'px ' + monoFamily;
+        ctx.fillStyle = labelText;
+        ctx.textAlign = 'right';
+        ctx.fillText(dateStr, boxX + boxW - padX, ty + bh / 2 + 1);
+
+        // Hairline divider
+        var divY = ty + headerH - Math.round(base * 0.22);
+        ctx.strokeStyle = borderStroke;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tx, divY);
+        ctx.lineTo(boxX + boxW - padX, divY);
+        ctx.stroke();
+
+        // Body rows
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        var ry = divY + Math.round(base * 1.08);
+
+        function drawFieldRow(label, value, y, useMono, maxWidth) {
+          ctx.font = '600 ' + Math.round(base * 0.78) + 'px ' + fontFamily;
+          ctx.fillStyle = labelText;
+          var lbl = label + ' ';
+          ctx.fillText(lbl, tx, y);
+          var lw = ctx.measureText(lbl).width;
+
+          ctx.font = (useMono ? '600 ' : '700 ') + Math.round(base * (useMono ? 0.86 : 0.96)) + 'px ' + (useMono ? monoFamily : fontFamily);
+          ctx.fillStyle = primaryText;
+
+          var avail = Math.max(80, maxWidth - lw);
+          var out = String(value);
+          if (ctx.measureText(out).width > avail) {
+            while (out.length > 3 && ctx.measureText(out + '…').width > avail) {
+              out = out.slice(0, -1);
+            }
+            out += '…';
+          }
+          ctx.fillText(out, tx + lw, y);
+        }
+
+        // Row 1: Village (and Tehsil)
+        drawFieldRow('ग्राम / Village:', locationLine, ry, false, textMaxW);
+        ry += lineH;
+
+        // Row 2: District & Name side-by-side when wide enough
+        var halfW = Math.floor(textMaxW * 0.48);
+        if (textMaxW > 460) {
+          drawFieldRow('जनपद / District:', district, ry, false, halfW);
+          var oldTx = tx;
+          tx = oldTx + halfW + Math.round(base * 0.8);
+          drawFieldRow('नाम / Name:', name, ry, false, textMaxW - halfW - Math.round(base * 0.8));
+          tx = oldTx;
+        } else {
+          drawFieldRow('जनपद:', district + '  |  नाम: ' + name, ry, false, textMaxW);
+        }
+        ry += lineH;
+
+        // Row 3: GPS Coordinates
+        drawFieldRow('GPS:', coordsText, ry, true, textMaxW);
+        ry += Math.round(lineH * 0.95);
+
+        // Optional Purpose Note (wrapped)
+        if (noteLines.length > 0) {
+          ctx.font = '600 ' + Math.round(base * 0.88) + 'px ' + fontFamily;
+          ctx.fillStyle = theme === 'light' ? '#92400e' : '#fcd34d';
+          for (var i = 0; i < noteLines.length; i++) {
+            if (i === 0) {
+              ctx.fillText(noteLines[i], tx, ry + Math.round(base * 0.25));
+            } else {
+              ctx.fillText(noteLines[i], tx, ry + Math.round(base * 0.25) + i * Math.round(lineH * 0.92));
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Image Loading
+      function handleFileSelected(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            state.image = img;
+            state.isSample = false;
+            setNowDateTime();
+            renderCanvas();
+            showToast('Photo लोड हो गई! अब details चेक करें।', 'success');
+          };
+          img.onerror = function () {
+            showToast('Photo लोड नहीं हो सकी। दूसरी फ़ाइल चुनें।', 'error');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // GPS Fetch
+      function fetchGPS() {
+        if (!navigator.geolocation) {
+          setGpsBadge('GPS Unsupported', 'gps-err');
+          showToast('इस ब्राउज़र में GPS उपलब्ध नहीं है। मैनुअल दर्ज करें।', 'error');
+          return;
+        }
+
+        setGpsBadge('Fetching GPS…', 'gps-loading');
+        el.fetchGpsBtn.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            state.lat = pos.coords.latitude.toFixed(6);
+            state.lng = pos.coords.longitude.toFixed(6);
+            state.accuracy = pos.coords.accuracy;
+            el.latInput.value = state.lat;
+            el.lngInput.value = state.lng;
+            setGpsBadge('GPS Locked (±' + Math.round(state.accuracy) + 'm)', 'gps-ok');
+            updateGpsDisplays();
+            renderCanvas();
+            el.fetchGpsBtn.disabled = false;
+            showToast('Live GPS मिल गया!', 'success');
+          },
+          function (err) {
+            el.fetchGpsBtn.disabled = false;
+            var msg = 'GPS नहीं मिला।';
+            if (err.code === 1) msg = 'Location permission denied।';
+            else if (err.code === 2) msg = 'GPS signal नहीं मिला (खुले में जाएं)।';
+            else if (err.code === 3) msg = 'GPS timeout। फिर से कोशिश करें।';
+            setGpsBadge('GPS Unavailable', 'gps-err');
+            showToast(msg + ' चाहें तो Lat/Lng मैनुअल भरें।', 'error');
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+          }
+        );
+      }
+
+      // Copy Summary Text
+      function buildSummaryText() {
+        var village = el.villageInput.value.trim() || '—';
+        var tehsil = el.tehsilInput.value.trim();
+        var district = el.districtInput.value.trim() || '—';
+        var name = el.nameInput.value.trim() || '—';
+        var note = el.noteInput.value.trim() || '—';
+        var dateStr = formatDisplayDate(el.dateInput.value);
+        var coords = formatCoordsSummary();
+        if (state.accuracy !== null) coords += ' (±' + Math.round(state.accuracy) + 'm)';
+
+        var lines = [
+          'GPS Geo-Tag Details',
+          'Village: ' + village + (tehsil ? ' (' + tehsil + ')' : ''),
+          'District: ' + district,
+          'Name: ' + name,
+          'GPS: ' + coords,
+          'Date/Time: ' + dateStr,
+          'Note: ' + note
+        ];
+        return lines.join('\n');
+      }
+
+      function copyText(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(function () {
+            showToast('Tag text कॉपी हो गया!', 'success');
+          }).catch(function () {
+            fallbackCopy(str);
+          });
+        } else {
+          fallbackCopy(str);
+        }
+      }
+
+      function fallbackCopy(str) {
+        var ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Tag text कॉपी हो गया!', 'success');
+        } catch (e) {
+          showToast('Copy नहीं हो सका।', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // History rendering
+      function createThumbnailDataUrl() {
+        var tw = 240;
+        var th = Math.round(el.canvas.height * (tw / el.canvas.width));
+        var tc = document.createElement('canvas');
+        tc.width = tw;
+        tc.height = th;
+        tc.getContext('2d').drawImage(el.canvas, 0, 0, tw, th);
+        return tc.toDataURL('image/jpeg', 0.65);
+      }
+
+      function renderHistory() {
+        el.historyCount.textContent = String(state.history.length);
+        if (!state.history.length) {
+          el.historyContainer.innerHTML = '<p class="empty-history">Download करने के बाद आपकी geo-tagged photos का रिकॉर्ड यहाँ दिखेगा।</p>';
+          return;
+        }
+
+        var grid = document.createElement('div');
+        grid.className = 'history-grid';
+
+        state.history.forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'history-item';
+
+          var img = document.createElement('img');
+          img.className = 'history-thumb';
+          img.src = item.thumb;
+          img.alt = item.village || 'Geo-tag thumbnail';
+
+          var meta = document.createElement('div');
+          meta.className = 'history-meta';
+
+          var title = document.createElement('div');
+          title.className = 'history-village';
+          title.textContent = item.village || 'Village —';
+
+          var sub = document.createElement('div');
+          sub.className = 'history-sub';
+          sub.textContent = (item.note || item.dateStr || '');
+
+          meta.appendChild(title);
+          meta.appendChild(sub);
+
+          var btns = document.createElement('div');
+          btns.className = 'history-btns';
+
+          var loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'btn btn-outline';
+          loadBtn.textContent = 'Copy';
+          loadBtn.addEventListener('click', function () {
+            copyText(item.summary);
+          });
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger-ghost';
+          delBtn.textContent = 'Del';
+          delBtn.addEventListener('click', function () {
+            state.history = state.history.filter(function (h) { return h.id !== item.id; });
+            saveHistory();
+            renderHistory();
+          });
+
+          btns.appendChild(loadBtn);
+          btns.appendChild(delBtn);
+
+          card.appendChild(img);
+          card.appendChild(meta);
+          card.appendChild(btns);
+          grid.appendChild(card);
+        });
+
+        el.historyContainer.innerHTML = '';
+        el.historyContainer.appendChild(grid);
+      }
+
+      // Download JPG
+      function downloadStampedPhoto() {
+        renderCanvas();
+        var rawVillage = (el.villageInput.value.trim() || 'photo')
+          .replace(/[^a-zA-Z0-9\u0900-\u097F_-]+/g, '_')
+          .slice(0, 28);
+        var d = el.dateInput.value ? new Date(el.dateInput.value) : new Date();
+        if (isNaN(d.getTime())) d = new Date();
+        var stamp = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+        var filename = 'geotag_' + rawVillage + '_' + stamp + '.jpg';
+
+        try {
+          var dataUrl = el.canvas.toDataURL('image/jpeg', 0.92);
+          var link = document.createElement('a');
+          link.download = filename;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          // Add to session history
+          var entry = {
+            id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            village: el.villageInput.value.trim() || '—',
+            note: el.noteInput.value.trim() || '',
+            dateStr: formatDisplayDate(el.dateInput.value),
+            summary: buildSummaryText(),
+            thumb: createThumbnailDataUrl()
+          };
+          state.history.unshift(entry);
+          if (state.history.length > 12) state.history.pop();
+          saveHistory();
+          renderHistory();
+
+          showToast('Saved: ' + filename, 'success');
+        } catch (e) {
+          showToast('Download में समस्या आई। फिर से प्रयास करें।', 'error');
+        }
+      }
+
+      // Wire events
+      el.takePhotoBtn.addEventListener('click', function () {
+        el.cameraInput.click();
+      });
+      el.pickGalleryBtn.addEventListener('click', function () {
+        el.galleryInput.click();
+      });
+      el.cameraInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) handleFileSelected(e.target.files[0]);
+        e.target.value = '';
+      });
+      el.galleryInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files[0]) handleFileSelected(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      el.sampleBtn.addEventListener('click', function () {
+        state.isSample = true;
+        state.image = null;
+        renderCanvas();
+        showToast('Sample preview दिखाया गया है।');
+      });
+
+      el.fetchGpsBtn.addEventListener('click', fetchGPS);
+
+      el.latInput.addEventListener('input', function () {
+        state.lat = el.latInput.value.trim();
+        state.accuracy = null;
+        updateGpsDisplays();
+        renderCanvas();
+        if (!isNaN(parseFloat(state.lat)) && !isNaN(parseFloat(state.lng))) {
+          setGpsBadge('Manual GPS', 'gps-ok');
+        }
+      });
+
+      el.lngInput.addEventListener('input', function () {
+        state.lng = el.lngInput.value.trim();
+        state.accuracy = null;
+        updateGpsDisplays();
+        renderCanvas();
+        if (!isNaN(parseFloat(state.lat)) && !isNaN(parseFloat(state.lng))) {
+          setGpsBadge('Manual GPS', 'gps-ok');
+        }
+      });
+
+      el.nowBtn.addEventListener('click', function () {
+        setNowDateTime();
+        renderCanvas();
+        showToast('समय अपडेट हो गया।');
+      });
+
+      var rerenderInputs = [
+        el.nameInput,
+        el.villageInput,
+        el.districtInput,
+        el.tehsilInput,
+        el.dateInput,
+        el.themeSelect,
+        el.posSelect,
+        el.showTehsil,
+        el.showAccuracy,
+        el.showDms,
+        el.showCompass
+      ];
+
+      rerenderInputs.forEach(function (input) {
+        var evt = (input.tagName === 'SELECT' || input.type === 'checkbox') ? 'change' : 'input';
+        input.addEventListener(evt, function () {
+          savePrefs();
+          renderCanvas();
+        });
+      });
+
+      el.noteInput.addEventListener('input', function () {
+        el.noteCount.textContent = el.noteInput.value.length + ' / 160';
+        // update active chip highlight
+        var cur = el.noteInput.value.trim();
+        el.purposeChips.querySelectorAll('.chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip.dataset.note === cur);
+        });
+        renderCanvas();
+      });
+
+      el.scaleRange.addEventListener('input', function () {
+        el.scaleVal.textContent = el.scaleRange.value + '%';
+        savePrefs();
+        renderCanvas();
+      });
+
+      el.purposeChips.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        el.noteInput.value = chip.dataset.note;
+        el.noteCount.textContent = el.noteInput.value.length + ' / 160';
+        el.purposeChips.querySelectorAll('.chip').forEach(function (c) {
+          c.classList.toggle('active', c === chip);
+        });
+        renderCanvas();
+      });
+
+      el.downloadBtn.addEventListener('click', downloadStampedPhoto);
+      el.copyTextBtn.addEventListener('click', function () {
+        copyText(buildSummaryText());
+      });
+
+      el.clearHistoryBtn.addEventListener('click', function () {
+        if (!state.history.length) return;
+        state.history = [];
+        saveHistory();
+        renderHistory();
+        showToast('Session log साफ हो गया।');
+      });
+
+      // Modal
+      el.helpBtn.addEventListener('click', function () {
+        el.helpModal.classList.add('open');
+      });
+      el.closeHelpBtn.addEventListener('click', function () {
+        el.helpModal.classList.remove('open');
+      });
+      el.helpModal.addEventListener('click', function (e) {
+        if (e.target === el.helpModal) el.helpModal.classList.remove('open');
+      });
+
+      // Init
+      loadPrefs();
+      loadHistory();
+      setNowDateTime();
+      updateGpsDisplays();
+      renderHistory();
+      renderCanvas();
+
+      // Register Service Worker for offline PWA mode (only on https/localhost)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {
+            // Silently ignore if SW registration is unavailable
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
